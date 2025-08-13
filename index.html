@@ -1,0 +1,299 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love Animation</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #ff5e62, #ff9966);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            transition: opacity 1s ease;
+        }
+
+        .heart-icon {
+            font-size: 100px;
+            cursor: pointer;
+            color: #ff0000;
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        .heart-icon:hover {
+            transform: scale(1.2);
+        }
+
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #ff5e62, #ff9966);
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .page.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .envelope {
+            position: relative;
+            width: 400px;
+            height: 250px;
+            background: #fff;
+            border: 2px solid #ff4d4d;
+            border-radius: 10px;
+            transform-origin: bottom;
+            animation: openEnvelope 1s ease forwards;
+        }
+
+        .envelope::before {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 200px solid transparent;
+            border-right: 200px solid transparent;
+            border-bottom: 125px solid #ff4d4d;
+            top: -125px;
+            left: 0;
+            transform-origin: bottom;
+            animation: flapOpen 1s ease forwards;
+        }
+
+        .letter {
+            position: absolute;
+            width: 360px;
+            height: 210px;
+            background: #fff5f5;
+            top: 20px;
+            left: 20px;
+            padding: 20px;
+            text-align: center;
+            font-size: 16px;
+            color: #333;
+            line-height: 1.5;
+            overflow-y: auto;
+            animation: slideUp 1s ease forwards 0.5s;
+            opacity: 0;
+        }
+
+        .read-more {
+            background-color: #ff4d4d;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .read-more:hover {
+            transform: scale(1.05);
+        }
+
+        .final-message {
+            position: absolute;
+            font-size: 60px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            display: none;
+            animation: openClose 3s ease forwards;
+        }
+
+        @keyframes openEnvelope {
+            0% { transform: scaleY(1); }
+            100% { transform: scaleY(1.2); }
+        }
+
+        @keyframes flapOpen {
+            0% { transform: rotateX(0deg); }
+            100% { transform: rotateX(-180deg); }
+        }
+
+        @keyframes slideUp {
+            0% { transform: translateY(100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes openClose {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .heart {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #ff4d4d;
+            transform: rotate(-45deg);
+            animation: float 3s infinite ease-in-out;
+        }
+
+        .heart::before,
+        .heart::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #ff4d4d;
+            border-radius: 50%;
+        }
+
+        .heart::before {
+            top: -10px;
+            left: 0;
+        }
+
+        .heart::after {
+            left: 10px;
+            top: 0;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(-45deg); opacity: 1; }
+            100% { transform: translateY(-100px) rotate(-45deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="heart-icon" id="heartIcon">❤️</div>
+
+    <div class="page" id="page1">
+        <div class="envelope" id="envelope1">
+            <div class="letter" id="letter1">
+                Jana dekhoo apko bhii pata 🥺🎀k main esa kabhii nhii kr skta 🥺🤌🏻Yarr Meri shehzadii ap khud sochy k apky pass Meri insta I'd wagera login hony k Bawjod main q esa kam kro ga ap Zara khud sochy 🥺🫀Mera bachawww sb ghr walo ko pata Meri Pury taqreban Pury khandan ko apka pata chal gya hai main q esi khach maroo ga🥺🕊🌸Jana Mera YAQEEN kro Mera bachawww 🥺🌸🫀main soch k v esa nhii kr skta 🥺💍🫀🌺abhii apna mood thk kr Lena please 🥺 🙏
+                <button class="read-more" id="readMore">Read More</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="page" id="page2">
+        <div class="envelope" id="envelope2">
+            <div class="letter" id="letter2">
+                پ🥺🫀<br>
+                آپ یعنی میری زندگی 🥺🩷<br>
+                اب جو میں آپکے بارے میں لکھنا چاہ رہا ہوں نا 🥺🤍یہ میرے دل کہ الفاظ ہے کیا پتا تھوڑا لکھا جائیے لیکن جو لکھو گا بہتر لکھو گا 🥺🕊🤍<br>
+                یہ جو میں کہہ رہا ہو کیا ہے یہ <br>
+                یہ میری دل کی آواز ہے یا میرے خوابوں کی تعبیر 🥺🎀🩷<br>
+                آپکی خوشبو کئی پھولوں کی خوشبو سے زیادہ مہک دار ہے 🥺🌻🫀<br>
+                آپ چلتی ہے تو زمین کو عنایت بخشتی ہے 🥺🫀<br>
+                یوں تو کہنے کو میرے پاس کچھ بھی نہی لیکن 🥺🤌🏻 خیالوں میں لاتا ہو صورت جب آپکی اڑتا پرندہ بھی آپکے لئیے الفاظ دیتا ہے 🥺🕊🩷<br>
+                یوں کہو تو حسن کا ایک گلدستہ ہے اپ 🥺🎀صبح کہ وقت چہچہاتی چڑیوں سی آواز ہے آپکی 🥺🤍میری کانوں میں پڑتی میٹھے سروں کی سُرتال ہے اپ 🥺🫀<br>
+                کون کہتا کہ صرف ملتا ہے سکون پیسوں سے 🥺🤌🏻لیکن مجھے تو سکون مل جاتا ہے اپ کا سوچ جانے سے 🥺🌼🧸چلو مان لیا پیسے ضروری ہے زندگی گزارنے کے لئیے 🥺🤌🏻<br>
+                آپ جیسی شخصیت نا ہو پاس تو زندگی گزاری بھی نہی جا سکتی 🥺🫀چاہے اربوں پیسا ہی کیو نا ہو🥺🫀محبت زندگی میں بہت ضروری ہے پیسوں سے بھی زیادہ ضروری 🥺🤍<br>
+                ہمارا پیارا اسلام کہتا ہے گھر چلتے ہے محبت سے 🥺🫀سکون ملتا ہے محبت سے 🥺🫀سکون ملتا ہے محبت سے🥺🫀عزت ملتی ہے محبت میں 🥺🫀 حسین صبح ہوتی ہے محبت سے 🥺🫀پر سکون شام ڈھلتی ہے محبت سے 🥺🫀<br>
+                یو تو لگتی ہے محبت عزاب سبکو🥺🤍🤌🏻مجھے تو لگتا ہے کہ جنت میں جانے کا رستہ ہی محبت  ہے 🥺💛🪄<br>
+                پتا نہی کیو بن جاتے ہے لوگ شرابی محبت میں 🥺🤌🏻<br>
+                مجھے تو بنایا ہے نمازی میری محبت نے 🥺🎀🤍(الحمدللہ)<br>
+                محںت کہ ہے روپ کئی مینے ہر روپ کی محبت کی ہے آپسے 🥺🌺🫀<br>
+                سوچا تو نہی تھا کہ لکھ پاؤ گا اتنا 🥺🤌🏻یہ تو اتنا لکھ پایا فقط آپکے خیالوں سے 🥺🫀 میرے سامنے بیٹھے تو لکھ دو کئی غزلیں آپکی صورت سے 🥺🌺🩷<br>
+                لکھ پایا ہی ہو صرف اتنا آپکی محبت میں 🥺💛🪄اگر کوئی کمی پیشی رہ گئی ہو تو لکھ دو گا اگلے الفاظوں میں 🥺🎀🫀🪄<br>
+                میری پیاری محرم 🥺🤍مجھے کبھی چھوڑ کر نہی جائیگا 🥺🫀🤌🏻 کیونکہ مجھے محبت ہے آپکے جسم کہ ہر ایک کونے سے 🥺🫀🪄🤍🕊🎀🌺🌸
+            </div>
+        </div>
+    </div>
+
+    <div class="final-message" id="finalMessage">I ❤️ LOVE YOU</div>
+
+    <script>
+        const heartIcon = document.getElementById('heartIcon');
+        const page1 = document.getElementById('page1');
+        const letter1 = document.getElementById('letter1');
+        const readMore = document.getElementById('readMore');
+        const page2 = document.getElementById('page2');
+        const letter2 = document.getElementById('letter2');
+        const finalMessage = document.getElementById('finalMessage');
+
+        heartIcon.addEventListener('click', () => {
+            heartIcon.style.display = 'none';
+            page1.classList.add('active');
+
+            // Add floating hearts
+            addFloatingHearts();
+        });
+
+        readMore.addEventListener('click', () => {
+            page1.style.display = 'none';
+            page2.classList.add('active');
+            letter2.style.animation = 'slideUp 1s ease forwards 0.5s';
+
+            // Add more floating hearts
+            addFloatingHearts();
+
+            // After 10 seconds, show final message
+            setTimeout(() => {
+                page2.style.display = 'none';
+                finalMessage.style.display = 'block';
+            }, 10000);
+        });
+
+        function addFloatingHearts() {
+            for (let i = 0; i < 15; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart';
+                heart.style.left = `${Math.random() * window.innerWidth}px`;
+                heart.style.top = `${Math.random() * window.innerHeight}px`;
+                heart.style.animationDelay = `${Math.random() * 2}s`;
+                document.body.appendChild(heart);
+                setTimeout(() => heart.remove(), 3000);
+            }
+        }
+    </script>
+</body>
+</html>
